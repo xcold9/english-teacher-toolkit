@@ -1,0 +1,22 @@
+{
+  "name": "english-teacher-toolkit",
+  "version": "1.0.0",
+  "description": "A bilingual (EN/AR) toolkit of 29 working tools for English teachers, deployable on Vercel.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/copy-vendor.mjs",
+    "dev": "node scripts/dev-server.mjs",
+    "start": "node scripts/dev-server.mjs",
+    "postinstall": "node scripts/copy-vendor.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "docx": "8.5.0",
+    "jspdf": "2.5.2",
+    "mammoth": "1.8.0",
+    "pdfjs-dist": "3.11.174"
+  }
+}

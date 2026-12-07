@@ -1,0 +1,6 @@
+node_modules
+.env
+.env.local
+.vercel
+public/vendor
+.DS_Store

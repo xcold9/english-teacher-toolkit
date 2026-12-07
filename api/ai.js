@@ -1,4 +1,4 @@
-// Vercel serverless function: secure proxy to the Anthropic Messages API.
+// Vercel serverless function: secure proxy to the AI provider (Groq or Anthropic).
 // The API key lives only in server-side environment variables.
 
 const MAX_PROMPT_CHARS = 40000;
@@ -27,11 +27,14 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'method_not_allowed', message: 'Use POST.' });
   }
 
-  const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) {
+  // Provider: Groq if GROQ_API_KEY is set, otherwise Anthropic.
+  const groqKey = process.env.GROQ_API_KEY;
+  const anthropicKey = process.env.ANTHROPIC_API_KEY;
+  const provider = groqKey ? 'groq' : anthropicKey ? 'anthropic' : null;
+  if (!provider) {
     return res.status(503).json({
       error: 'not_configured',
-      message: 'The AI service is not configured. Set ANTHROPIC_API_KEY in your Vercel environment variables.',
+      message: 'The AI service is not configured. Set GROQ_API_KEY (or ANTHROPIC_API_KEY) in your Vercel environment variables.',
     });
   }
 
@@ -63,34 +66,51 @@ export default async function handler(req, res) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 55000);
   try {
-    const upstream = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      signal: controller.signal,
-      headers: {
-        'content-type': 'application/json',
-        'x-api-key': key,
-        'anthropic-version': '2023-06-01',
-      },
-      body: JSON.stringify({
-        model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',
-        max_tokens: maxTokens,
-        temperature,
-        system: SYSTEM,
-        messages: [{ role: 'user', content: prompt }],
-      }),
-    });
-    const data = await upstream.json().catch(() => ({}));
+    let upstream, data, text, stop;
+    if (provider === 'groq') {
+      upstream = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        signal: controller.signal,
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + groqKey },
+        body: JSON.stringify({
+          model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+          max_tokens: Math.min(maxTokens, 32000),
+          temperature,
+          messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: prompt }],
+        }),
+      });
+      data = await upstream.json().catch(() => ({}));
+      const choice = data && data.choices && data.choices[0];
+      text = choice && choice.message ? choice.message.content || '' : '';
+      stop = choice && choice.finish_reason;
+    } else {
+      upstream = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        signal: controller.signal,
+        headers: { 'content-type': 'application/json', 'x-api-key': anthropicKey, 'anthropic-version': '2023-06-01' },
+        body: JSON.stringify({
+          model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',
+          max_tokens: maxTokens,
+          temperature,
+          system: SYSTEM,
+          messages: [{ role: 'user', content: prompt }],
+        }),
+      });
+      data = await upstream.json().catch(() => ({}));
+      text = (data.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('');
+      stop = data.stop_reason;
+    }
     if (!upstream.ok) {
-      console.error('Anthropic error', upstream.status, data?.error?.message);
+      const detail = data && data.error && (data.error.message || data.error);
+      console.error('AI provider error', provider, upstream.status, detail);
       const msg = upstream.status === 401
-        ? 'The server API key was rejected. Check ANTHROPIC_API_KEY.'
+        ? 'The server API key was rejected. Check the key in your Vercel environment variables.'
         : upstream.status === 429
           ? 'The AI provider is rate limiting requests. Try again shortly.'
-          : data?.error?.message || 'The AI provider returned an error.';
+          : (typeof detail === 'string' && detail) || 'The AI provider returned an error.';
       return res.status(502).json({ error: 'upstream', message: msg });
     }
-    const text = (data.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('');
-    return res.status(200).json({ text, stop: data.stop_reason });
+    return res.status(200).json({ text, stop });
   } catch (err) {
     const aborted = err && err.name === 'AbortError';
     console.error('AI handler failure', err);

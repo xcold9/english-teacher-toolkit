@@ -1,7 +1,7 @@
 # English Teacher Toolkit
 
 A bilingual (English / Arabic, with proper RTL) web app with **29 working tools** for English teachers.
-Static front end + one secure serverless function (`/api/ai`) that calls the Anthropic API. Built for Vercel.
+Static front end + one secure serverless function (`/api/ai`) that calls Groq or the Anthropic API. Built for Vercel.
 
 ## The 29 tools
 
@@ -30,7 +30,9 @@ Plus: sidebar navigation (Home, All Tools, Favorites, Recently Used, Saved Resul
 
 | Name | Required | Purpose |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | for the 17 AI tools | Your key from https://console.anthropic.com. Stays on the server. |
+| `GROQ_API_KEY` | for the 17 AI tools (or use Anthropic) | Key from https://console.groq.com/keys. Used first if set. Stays on the server. |
+| `GROQ_MODEL` | no | Defaults to `llama-3.3-70b-versatile`. |
+| `ANTHROPIC_API_KEY` | alternative | Key from https://console.anthropic.com, used only if no Groq key is set. |
 | `ANTHROPIC_MODEL` | no | Defaults to `claude-sonnet-5-5`. |
 | `ACCESS_CODE` | recommended | If set, AI requests must include this code (users enter it in **Settings → Access code**). Prevents strangers from spending your API credit. |
 | `RATE_LIMIT_PER_MINUTE` | no | Per-IP AI requests per minute (default 12). |

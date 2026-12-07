@@ -114,7 +114,7 @@ const dict = {
     'err.parse': 'The AI answer could not be read. Please run it again.',
     'err.fileRead': 'This file could not be read.',
     'err.noText': 'No readable text was found. Scanned PDFs and images need OCR, which is not supported.',
-    'err.notConfigured': 'The AI service is not configured yet. The site owner must set ANTHROPIC_API_KEY.',
+    'err.notConfigured': 'The AI service is not configured yet. The site owner must set GROQ_API_KEY or ANTHROPIC_API_KEY.',
     'disclaimer.ai': 'AI output can contain mistakes. Review it before using it in class.',
   },
   ar: {
@@ -229,7 +229,7 @@ const dict = {
     'err.parse': 'تعذرت قراءة إجابة الذكاء الاصطناعي. يرجى التشغيل مرة أخرى.',
     'err.fileRead': 'تعذرت قراءة هذا الملف.',
     'err.noText': 'لم يتم العثور على نص قابل للقراءة. ملفات PDF الممسوحة ضوئيًا والصور تحتاج إلى OCR وهو غير مدعوم.',
-    'err.notConfigured': 'خدمة الذكاء الاصطناعي غير مهيأة بعد. يجب على مالك الموقع ضبط ANTHROPIC_API_KEY.',
+    'err.notConfigured': 'خدمة الذكاء الاصطناعي غير مهيأة بعد. يجب على مالك الموقع ضبط GROQ_API_KEY أو ANTHROPIC_API_KEY.',
     'disclaimer.ai': 'قد يحتوي مخرج الذكاء الاصطناعي على أخطاء. راجعه قبل استخدامه في الفصل.',
   },
 };
